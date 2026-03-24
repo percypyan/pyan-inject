@@ -18,6 +18,7 @@ A lightweight, type-safe dependency injection container for Swift.
 
 - iOS 17.0+
 - macOS 14.0+
+- macCatalyst 17.0+
 - tvOS 17.0+
 - watchOS 10.0+
 - visionOS 1.0+
