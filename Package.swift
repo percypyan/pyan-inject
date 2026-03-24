@@ -4,7 +4,7 @@
 import PackageDescription
 
 let package = Package(
-    name: "PyanInject",
+    name: "pyan-inject",
 	platforms: [
 		.iOS(.v17),
 		.macOS(.v14),
