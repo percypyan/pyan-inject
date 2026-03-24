@@ -49,10 +49,10 @@ import Observation
 ///         return NetworkService(config: config)
 ///     }
 /// ```
-@MainActor
 #if canImport(Observation)
 @Observable
 #endif
+@MainActor
 public final class Container {
 	/// Controls whether dependencies can be re-registered after initial registration.
 	///
@@ -94,7 +94,7 @@ public final class Container {
 	///
 	/// - Parameters:
 	///   - type: The type to register.
-	///   - factory: A closure that creates instances of the type. Receives the container
+	///   - factory: A closure that creates instances of the type. Receives the container (as a read-only ``Resolver``)
 	///     as a parameter to resolve nested dependencies.
 	///
 	/// - Returns: The container instance for method chaining.
@@ -111,8 +111,10 @@ public final class Container {
 	/// }
 	/// ```
 	@discardableResult
-	public func register<T>(_ type: T.Type, factory: @escaping (Container) -> T) -> Self {
-		canFactoryBeRegistered(type)
+	public func register<T>(_ type: T.Type, factory: @escaping (Resolver) -> T) -> Self {
+		if !areDependenciesOverridable && factories[key(for: T.self)] != nil {
+			fatalError("Factory for type `\(T.self)` is already registered in container")
+		}
 
 		factories[key(for: T.self)] = factory
 
@@ -126,7 +128,7 @@ public final class Container {
 	///
 	/// - Parameters:
 	///   - type: The type to register.
-	///   - factory: A closure that creates the singleton instance. Receives the container
+	///   - factory: A closure that creates the singleton instance. Receives the container  (as a read-only ``Resolver``)
 	///     as a parameter to resolve nested dependencies. Called only once on first resolution.
 	///
 	/// - Returns: The container instance for method chaining.
@@ -142,8 +144,10 @@ public final class Container {
 	/// }
 	/// ```
 	@discardableResult
-	public func registerSingleton<T>(_ type: T.Type, factory: @escaping (Container) -> T) -> Self {
-		canSingletonBeRegistered(type)
+	public func registerSingleton<T>(_ type: T.Type, factory: @escaping (Resolver) -> T) -> Self {
+		if !areDependenciesOverridable && singletons[key(for: T.self)] != nil {
+			fatalError("Singleton for type `\(T.self)` is already registered in container")
+		}
 
 		singletons[key(for: T.self)] = .lazy(factory)
 
@@ -188,16 +192,16 @@ public final class Container {
 			}
 
 			// 2. Load lazy singleton if available
-			if case .lazy(let factory) = singletonDependency, let factory = factory as? (Container) -> T {
-				let singleton = factory(self)
+			if case .lazy(let factory) = singletonDependency, let factory = factory as? (Resolver) -> T {
+				let singleton = factory(Resolver(self))
 				singletons[key] = .ready(singleton)
 				return singleton
 			}
 		}
 
 		// 3. Fallback to a factory
-		if let factory = factories[key] as? (Container) -> T {
-			return factory(self)
+		if let factory = factories[key] as? (Resolver) -> T {
+			return factory(Resolver(self))
 		}
 
 		// 4. Troubles ahead, we cannot resolve a dependency for this type
@@ -210,21 +214,5 @@ public final class Container {
 extension Container {
 	private func key<T>(for type: T.Type) -> String {
 		return "\(T.self)"
-	}
-
-	private func canFactoryBeRegistered<T>(_ type: T.Type) {
-		guard !areDependenciesOverridable else { return }
-
-		if factories[key(for: T.self)] != nil {
-			fatalError("Factory for type `\(T.self)` is already registered in container")
-		}
-	}
-
-	private func canSingletonBeRegistered<T>(_ type: T.Type) {
-		guard !areDependenciesOverridable else { return }
-
-		if singletons[key(for: T.self)] != nil {
-			fatalError("Singleton for type `\(T.self)` is already registered in container")
-		}
 	}
 }

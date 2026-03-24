@@ -21,8 +21,8 @@ PyanInject provides a simple container for registering and resolving dependencie
 ```swift
 let container = Container()
     .registerSingleton(ConfigService.self) { _ in ConfigService() }
-	.register(NetworkService.self) { container in
-		NetworkService(conig: <~container)
+	.register(NetworkService.self) { resolver in
+		NetworkService(conig: <~resolver)
 	}
 
 let network = container.resolve(NetworkService.self)

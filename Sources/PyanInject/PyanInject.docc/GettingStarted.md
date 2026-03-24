@@ -6,6 +6,16 @@ How to register and resolve dependencies with PyanInject.
 
 This guide shows the basic usage of PyanInject's container.
 
+## Isolation
+
+Both ``Container`` and ``Resolver`` are `MainActor` isolated. You can still use them from other isolation context
+(or nonisolated contexts) in an asynchronous fashion:
+
+```swift
+// nonisolated context
+let service = await container.resolve(MyService.self)
+```
+
 ## Creating a Container
 
 Create a ``Container`` instance:
@@ -100,6 +110,29 @@ let fresh: NetworkService = <+~container
 
 > Warning: Trying to resolve a not registered dependency will cause a **fatal error**.
 
+### Using a Resolver
+
+The ``Resolver`` class allow you to pass a ``Container`` with a **read-only** access level. This is
+how registration factories receive the container.
+
+It comes with all the same conveniences (defaults and operators).
+
+```swift
+let container = Container()
+container.registerSingleton(NetworkService.self) { resolver in
+	// Would be impossible to do:
+	// resolver.registerSingleton(type: OtherService.self, OtherService())
+	NetworkService(other: <~resolver)
+}
+```
+
+To create a resolver simply pass a container at initialization:
+
+```swift
+let container = Container()
+let resolver = Resolver(container) // Read-only
+```
+
 ## Dependency Injection
 
 Factories can resolve other dependencies:
@@ -107,8 +140,8 @@ Factories can resolve other dependencies:
 ```swift
 container
     .registerSingleton(ConfigService()) // Autoclosure convenience
-    .register(NetworkService.self) { container in
-        return NetworkService(config: <~container) // Convenience operator `<~` using type inference
+    .register(NetworkService.self) { resolver in
+        return NetworkService(config: <~resolver) // Convenience operator `<~` using type inference
     }
 ```
 
@@ -129,11 +162,11 @@ Register and resolve generic types:
 container.registerSingleton(Optional<NetworkService>.self) { _ in NetworkService() }
 container.register([String].self) { _ in ["Config", "Option"] }
 
-let optional = container.resolve(Optional<NetworkService>.self)
+let service = container.resolve(Optional<NetworkService>.self)
 let array = container.resolve([String].self)
 
 // Equivalent to:
-let optional: NetworkService? = <~container
+let service: NetworkService? = <~container
 let array: [String] = <~container
 ```
 

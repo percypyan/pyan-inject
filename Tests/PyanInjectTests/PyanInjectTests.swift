@@ -422,3 +422,39 @@ struct ConvenienceAPI {
         #expect(resolved.name == "Factory")
     }
 }
+
+// MARK: - Resolver API
+
+@MainActor
+@Suite("Resolver API")
+struct ResolverAPI {
+
+	@Test("Prefix resolve operator (<~) works")
+	func prefixResolveOperator() {
+		let instance = SomeTestClass(name: "Operator")
+		let container = Container()
+			.registerSingleton(SomeTestClass.self) { _ in instance }
+			.register(SomeTestStruct.self) { _ in SomeTestStruct(name: UUID().uuidString) }
+
+		let resolver = Resolver(container)
+		let resolved: SomeTestClass = <~resolver
+		let resolvedStruct: SomeTestStruct = <~resolver
+		let resolvedStruct2: SomeTestStruct = <~resolver
+
+		#expect(resolved === instance)
+		#expect(resolvedStruct.name != "Operator")
+		#expect(resolvedStruct2.name != "Operator")
+		#expect(resolvedStruct.name != resolvedStruct2.name)
+	}
+
+	@Test("Prefix factory-only operator (<+~) works")
+	func prefixFactoryOnlyOperator() {
+		let container = Container()
+			.registerSingleton(SomeTestClass.self) { _ in SomeTestClass(name: "Singleton") }
+			.register(SomeTestClass.self) { _ in SomeTestClass(name: "Factory") }
+
+		let resolver = Resolver(container)
+		let resolved: SomeTestClass = <+~resolver
+		#expect(resolved.name == "Factory")
+	}
+}
