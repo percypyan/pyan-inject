@@ -16,12 +16,12 @@ A lightweight, type-safe dependency injection container for Swift.
 
 ### Platform
 
-- iOS 17.0+
-- macOS 14.0+
-- macCatalyst 17.0+
-- tvOS 17.0+
-- watchOS 10.0+
-- visionOS 1.0+
+- iOS 18.0+
+- macOS 15.0+
+- macCatalyst 18.0+
+- tvOS 18.0+
+- watchOS 11.0+
+- visionOS 2.0+
 - Linux
 - Windows
 
@@ -37,7 +37,7 @@ Add PyanInject to your `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/percypyan/PyanInject.git", .upToNextMajor("0.1.0"))
+    .package(url: "https://github.com/percypyan/pyan-inject.git", .upToNextMinor(from: "0.3.0"))
 ]
 ```
 
@@ -48,9 +48,9 @@ import PyanInject
 
 // Create a container
 let container = Container()
-    .registerSingleton(ConfigService.self, ConfigService())
+    .registerSingleton(type: ConfigService.self, ConfigService())
     .register(NetworkService.self) { container in
-		NetworkService(config: <~container)
+        NetworkService(config: <~container)
     }
 
 // Resolve dependencies
@@ -61,12 +61,6 @@ let config: ConfigService = <~container
 ## Documentation
 
 For detailed usage and examples, see the [Getting Started](Sources/PyanInject/PyanInject.docc/GettingStarted.md) guide.
-
-## AI disclaimer
-
-The code of this package is **entirely human-written**.
-However, AI has been used to _generate unit tests suites and documentation_. Every generated bit of code or
-documentation has been **reviewed and approved by a human developer**.
 
 ## License
 
