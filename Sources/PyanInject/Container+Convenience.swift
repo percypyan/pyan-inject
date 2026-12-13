@@ -12,7 +12,7 @@ extension Container {
 	/// access to the container. The autoclosure is evaluated on each resolution.
 	///
 	/// - Parameters:
-	///   - type: The type to register.
+	///   - type: The type to register. Uses type inference by default.
 	///   - factory: An autoclosure that creates instances of the type.
 	///
 	/// - Returns: The container instance for method chaining.
@@ -23,7 +23,7 @@ extension Container {
 	/// ## Example
 	///
 	/// ```swift
-	/// container.register(NetworkService.self, factory: NetworkService())
+	/// container.register(type: NetworkService.self, NetworkService())
 	///
 	/// // With type inference
 	/// container.register(UserDefaults())
@@ -54,7 +54,7 @@ extension Container {
 	/// container.registerSingleton(type: ConfigService.self, ConfigService())
 	///
 	/// // With type inference
-	/// container.registerSingleton(UserDefaults.shared)
+	/// container.registerSingleton(UserDefaults.standard)
 	/// ```
 	@discardableResult
 	public func registerSingleton<T>(type: T.Type = T.self, _ factory: @autoclosure @escaping () -> T) -> Self {

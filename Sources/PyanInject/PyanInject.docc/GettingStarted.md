@@ -8,11 +8,12 @@ This guide shows the basic usage of PyanInject's container.
 
 ## Isolation
 
-Both ``Container`` and ``Resolver`` are `MainActor` isolated. You can still use them from other isolation context
-(or nonisolated contexts) in an asynchronous fashion:
+Both ``Container`` and ``Resolver`` are `MainActor` isolated. You can still resolve dependencies from other isolation
+contexts (or nonisolated contexts) in an asynchronous fashion, as long as the resolved type is `Sendable`: the resolved
+instance leaves the main actor.
 
 ```swift
-// nonisolated context
+// nonisolated context: `MyService` must be `Sendable`
 let service = await container.resolve(MyService.self)
 ```
 
@@ -51,11 +52,9 @@ let service2 = container.resolve(NetworkService.self)
 Using autoclosure convenience:
 
 ```swift
-container.register(type: NetworkService.self, NetworkService())
 container.register(type: NetworkService.self, ProductionService())
 
-// With type inference
-container.register(NetworkService())
+// Or, with type inference
 container.register(ProductionService() as NetworkService)
 ```
 
@@ -78,7 +77,7 @@ Using autoclosure convenience:
 ```swift
 container.registerSingleton(type: DatabaseService.self, DatabaseService())
 
-// With type inference
+// Or, with type inference
 container.registerSingleton(DatabaseService())
 ```
 
@@ -96,13 +95,13 @@ let service: NetworkService = container.resolve()
 let service: NetworkService = <~container
 ```
 
-Requiring a new instance (useful when a same type is register as both singleton and factory):
+Requiring a new instance (useful when the same type is registered as both singleton and factory):
 
 ```swift
 let fresh = container.resolve(NetworkService.self, allowSingleton: false)
 
 // Or with type inference
-let fresh = container.resolve(allowSingleton: false)
+let fresh: NetworkService = container.resolve(allowSingleton: false)
 
 // With convenience operator
 let fresh: NetworkService = <+~container
@@ -112,7 +111,7 @@ let fresh: NetworkService = <+~container
 
 ### Using a Resolver
 
-The ``Resolver`` class allow you to pass a ``Container`` with a **read-only** access level. This is
+The ``Resolver`` class allows you to pass a ``Container`` with a **read-only** access level. This is
 how registration factories receive the container.
 
 It comes with all the same conveniences (defaults and operators).
@@ -186,7 +185,7 @@ let service: NetworkService = <~container // returns a ProductionService as Netw
 container
 	.registerSingleton(type: NetworkService.self, MockService())
 
-let service: NetworkService = <~container // returns a MockService as NetworkService
+let overriddenService: NetworkService = <~container // returns a MockService as NetworkService
 ```
 
 > Warning: Without `overridableDependencies` set to `true`, the override would cause a **fatal error**.
