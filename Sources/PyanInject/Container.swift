@@ -61,8 +61,8 @@ public final class Container {
 	/// useful for testing scenarios.
 	public let areDependenciesOverridable: Bool
 
-	private var factories: [String: Any] = [:]
-	private var singletons: [String: SingletonDependency] = [:]
+	private var factories: [ObjectIdentifier: Any] = [:]
+	private var singletons: [ObjectIdentifier: SingletonDependency] = [:]
 
 	/// Creates a new dependency injection container.
 	///
@@ -212,7 +212,7 @@ public final class Container {
 // MARK: - Private utils
 
 extension Container {
-	private func key<T>(for type: T.Type) -> String {
-		return "\(T.self)"
+	private func key<T>(for type: T.Type) -> ObjectIdentifier {
+		return ObjectIdentifier(type)
 	}
 }

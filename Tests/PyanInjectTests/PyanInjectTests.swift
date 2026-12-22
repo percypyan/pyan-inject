@@ -44,6 +44,16 @@ struct BasicRegistrationAndResolution {
         let resolved = container.resolve(SomeTestClass?.self)
         #expect(resolved?.name == "Optional")
     }
+
+	@Test("Types sharing a name in different scopes resolve independently")
+	func sameNamedTypesResolveIndependently() {
+		let container = Container()
+			.register(FirstScope.Service.self) { _ in FirstScope.Service(name: "First") }
+			.register(SecondScope.Service.self) { _ in SecondScope.Service(name: "Second") }
+
+		#expect(container.resolve(FirstScope.Service.self).name == "First")
+		#expect(container.resolve(SecondScope.Service.self).name == "Second")
+	}
 }
 
 // MARK: - Factory Behavior

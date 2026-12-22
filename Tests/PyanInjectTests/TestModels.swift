@@ -44,3 +44,15 @@ class SomeConformingTestClass: SomeTestProtocol {
 struct SomeConformingTestStruct: SomeTestProtocol {
 	let aName: String
 }
+
+enum FirstScope {
+	struct Service {
+		let name: String
+	}
+}
+
+enum SecondScope {
+	struct Service {
+		let name: String
+	}
+}
