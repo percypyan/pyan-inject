@@ -49,9 +49,6 @@ import Observation
 ///         return NetworkService(config: config)
 ///     }
 /// ```
-#if canImport(Observation)
-@Observable
-#endif
 @MainActor
 public final class Container {
 	/// Controls whether dependencies can be re-registered after initial registration.
@@ -59,10 +56,12 @@ public final class Container {
 	/// When `false` (default), attempting to register a dependency that already exists
 	/// will cause a fatal error. When `true`, dependencies can be overridden, which is
 	/// useful for testing scenarios.
+	///
+	/// > Note: Overriding a dependency does not update SwiftUI views that already resolved it.
 	public let areDependenciesOverridable: Bool
 
-	private var factories: [String: Any] = [:]
-	private var singletons: [String: SingletonDependency] = [:]
+	private var factories: [ObjectIdentifier: Any] = [:]
+	private var singletons: [ObjectIdentifier: SingletonDependency] = [:]
 
 	/// Creates a new dependency injection container.
 	///
@@ -111,7 +110,7 @@ public final class Container {
 	/// }
 	/// ```
 	@discardableResult
-	public func register<T>(_ type: T.Type, factory: @escaping (Resolver) -> T) -> Self {
+	public func register<T>(_ type: T.Type, factory: @escaping @MainActor (Resolver) -> T) -> Self {
 		if !areDependenciesOverridable && factories[key(for: T.self)] != nil {
 			fatalError("Factory for type `\(T.self)` is already registered in container")
 		}
@@ -144,7 +143,7 @@ public final class Container {
 	/// }
 	/// ```
 	@discardableResult
-	public func registerSingleton<T>(_ type: T.Type, factory: @escaping (Resolver) -> T) -> Self {
+	public func registerSingleton<T>(_ type: T.Type, factory: @escaping @MainActor (Resolver) -> T) -> Self {
 		if !areDependenciesOverridable && singletons[key(for: T.self)] != nil {
 			fatalError("Singleton for type `\(T.self)` is already registered in container")
 		}
@@ -192,7 +191,7 @@ public final class Container {
 			}
 
 			// 2. Load lazy singleton if available
-			if case .lazy(let factory) = singletonDependency, let factory = factory as? (Resolver) -> T {
+			if case .lazy(let factory) = singletonDependency, let factory = factory as? @MainActor (Resolver) -> T {
 				let singleton = factory(Resolver(self))
 				singletons[key] = .ready(singleton)
 				return singleton
@@ -200,7 +199,7 @@ public final class Container {
 		}
 
 		// 3. Fallback to a factory
-		if let factory = factories[key] as? (Resolver) -> T {
+		if let factory = factories[key] as? @MainActor (Resolver) -> T {
 			return factory(Resolver(self))
 		}
 
@@ -209,10 +208,18 @@ public final class Container {
 	}
 }
 
+// MARK: - Observation
+
+#if canImport(Observation)
+/// Lets the container be shared through the SwiftUI environment. Registrations are deliberately not observed:
+/// a lazy singleton created on resolution would otherwise invalidate every view using the container.
+extension Container: Observable {}
+#endif
+
 // MARK: - Private utils
 
 extension Container {
-	private func key<T>(for type: T.Type) -> String {
-		return "\(T.self)"
+	private func key<T>(for type: T.Type) -> ObjectIdentifier {
+		return ObjectIdentifier(type)
 	}
 }

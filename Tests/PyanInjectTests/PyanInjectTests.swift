@@ -1,5 +1,6 @@
 import Testing
 import Foundation
+import Observation
 
 @testable import PyanInject
 
@@ -44,6 +45,16 @@ struct BasicRegistrationAndResolution {
         let resolved = container.resolve(SomeTestClass?.self)
         #expect(resolved?.name == "Optional")
     }
+
+	@Test("Types sharing a name in different scopes resolve independently")
+	func sameNamedTypesResolveIndependently() {
+		let container = Container()
+			.register(FirstScope.Service.self) { _ in FirstScope.Service(name: "First") }
+			.register(SecondScope.Service.self) { _ in SecondScope.Service(name: "Second") }
+
+		#expect(container.resolve(FirstScope.Service.self).name == "First")
+		#expect(container.resolve(SecondScope.Service.self).name == "Second")
+	}
 }
 
 // MARK: - Factory Behavior
@@ -456,5 +467,46 @@ struct ResolverAPI {
 		let resolver = Resolver(container)
 		let resolved: SomeTestClass = <+~resolver
 		#expect(resolved.name == "Factory")
+	}
+}
+
+// MARK: - Observation
+
+@MainActor
+@Suite("Observation")
+struct ObservationBehavior {
+
+	@Test("First resolution of a singleton does not notify observers")
+	func firstSingletonResolutionDoesNotNotifyObservers() async {
+		let container = Container()
+			.registerSingleton(type: SomeTestStruct.self, SomeTestStruct(name: "Observed"))
+			.registerSingleton(type: SomeTestClass.self, SomeTestClass(name: "Unrelated"))
+		_ = container.resolve(SomeTestStruct.self)
+
+		await confirmation(expectedCount: 0) { notified in
+			withObservationTracking {
+				_ = container.resolve(SomeTestStruct.self)
+			} onChange: {
+				notified()
+			}
+			_ = container.resolve(SomeTestClass.self)
+		}
+	}
+}
+
+// MARK: - Isolation
+
+@Suite("Isolation")
+struct Isolation {
+
+	@Test("Factory registered off the main actor resolves its dependencies")
+	func factoryRegisteredOffMainActorResolvesDependencies() async {
+		let container = await Container()
+		await container.register(SomeTestStruct.self) { _ in SomeTestStruct(name: "Dependency") }
+		await container.register([SomeTestStruct].self) { resolver in [resolver.resolve()] }
+
+		let resolved = await container.resolve([SomeTestStruct].self)
+
+		#expect(resolved == [SomeTestStruct(name: "Dependency")])
 	}
 }
