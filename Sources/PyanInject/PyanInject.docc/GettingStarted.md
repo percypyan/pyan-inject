@@ -189,3 +189,9 @@ let overriddenService: NetworkService = <~container // returns a MockService as 
 ```
 
 > Warning: Without `overridableDependencies` set to `true`, the override would cause a **fatal error**.
+
+## SwiftUI Observation
+
+``Container`` is `Observable` so that it can be shared through the SwiftUI environment, but its registrations are not
+observed: registering, overriding or resolving a dependency never updates a view. A view that already resolved a
+dependency keeps showing the previous one until something else updates it.

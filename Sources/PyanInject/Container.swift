@@ -49,9 +49,6 @@ import Observation
 ///         return NetworkService(config: config)
 ///     }
 /// ```
-#if canImport(Observation)
-@Observable
-#endif
 @MainActor
 public final class Container {
 	/// Controls whether dependencies can be re-registered after initial registration.
@@ -59,6 +56,8 @@ public final class Container {
 	/// When `false` (default), attempting to register a dependency that already exists
 	/// will cause a fatal error. When `true`, dependencies can be overridden, which is
 	/// useful for testing scenarios.
+	///
+	/// > Note: Overriding a dependency does not update SwiftUI views that already resolved it.
 	public let areDependenciesOverridable: Bool
 
 	private var factories: [ObjectIdentifier: Any] = [:]
@@ -208,6 +207,14 @@ public final class Container {
 		fatalError("No suitable candidate for dependency of type `\(type)`.")
 	}
 }
+
+// MARK: - Observation
+
+#if canImport(Observation)
+/// Lets the container be shared through the SwiftUI environment. Registrations are deliberately not observed:
+/// a lazy singleton created on resolution would otherwise invalidate every view using the container.
+extension Container: Observable {}
+#endif
 
 // MARK: - Private utils
 

@@ -1,5 +1,6 @@
 import Testing
 import Foundation
+import Observation
 
 @testable import PyanInject
 
@@ -466,5 +467,29 @@ struct ResolverAPI {
 		let resolver = Resolver(container)
 		let resolved: SomeTestClass = <+~resolver
 		#expect(resolved.name == "Factory")
+	}
+}
+
+// MARK: - Observation
+
+@MainActor
+@Suite("Observation")
+struct ObservationBehavior {
+
+	@Test("First resolution of a singleton does not notify observers")
+	func firstSingletonResolutionDoesNotNotifyObservers() async {
+		let container = Container()
+			.registerSingleton(type: SomeTestStruct.self, SomeTestStruct(name: "Observed"))
+			.registerSingleton(type: SomeTestClass.self, SomeTestClass(name: "Unrelated"))
+		_ = container.resolve(SomeTestStruct.self)
+
+		await confirmation(expectedCount: 0) { notified in
+			withObservationTracking {
+				_ = container.resolve(SomeTestStruct.self)
+			} onChange: {
+				notified()
+			}
+			_ = container.resolve(SomeTestClass.self)
+		}
 	}
 }
