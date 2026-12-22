@@ -110,7 +110,7 @@ public final class Container {
 	/// }
 	/// ```
 	@discardableResult
-	public func register<T>(_ type: T.Type, factory: @escaping (Resolver) -> T) -> Self {
+	public func register<T>(_ type: T.Type, factory: @escaping @MainActor (Resolver) -> T) -> Self {
 		if !areDependenciesOverridable && factories[key(for: T.self)] != nil {
 			fatalError("Factory for type `\(T.self)` is already registered in container")
 		}
@@ -143,7 +143,7 @@ public final class Container {
 	/// }
 	/// ```
 	@discardableResult
-	public func registerSingleton<T>(_ type: T.Type, factory: @escaping (Resolver) -> T) -> Self {
+	public func registerSingleton<T>(_ type: T.Type, factory: @escaping @MainActor (Resolver) -> T) -> Self {
 		if !areDependenciesOverridable && singletons[key(for: T.self)] != nil {
 			fatalError("Singleton for type `\(T.self)` is already registered in container")
 		}
@@ -191,7 +191,7 @@ public final class Container {
 			}
 
 			// 2. Load lazy singleton if available
-			if case .lazy(let factory) = singletonDependency, let factory = factory as? (Resolver) -> T {
+			if case .lazy(let factory) = singletonDependency, let factory = factory as? @MainActor (Resolver) -> T {
 				let singleton = factory(Resolver(self))
 				singletons[key] = .ready(singleton)
 				return singleton
@@ -199,7 +199,7 @@ public final class Container {
 		}
 
 		// 3. Fallback to a factory
-		if let factory = factories[key] as? (Resolver) -> T {
+		if let factory = factories[key] as? @MainActor (Resolver) -> T {
 			return factory(Resolver(self))
 		}
 

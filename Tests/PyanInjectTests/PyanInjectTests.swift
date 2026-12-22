@@ -493,3 +493,20 @@ struct ObservationBehavior {
 		}
 	}
 }
+
+// MARK: - Isolation
+
+@Suite("Isolation")
+struct Isolation {
+
+	@Test("Factory registered off the main actor resolves its dependencies")
+	func factoryRegisteredOffMainActorResolvesDependencies() async {
+		let container = await Container()
+		await container.register(SomeTestStruct.self) { _ in SomeTestStruct(name: "Dependency") }
+		await container.register([SomeTestStruct].self) { resolver in [resolver.resolve()] }
+
+		let resolved = await container.resolve([SomeTestStruct].self)
+
+		#expect(resolved == [SomeTestStruct(name: "Dependency")])
+	}
+}

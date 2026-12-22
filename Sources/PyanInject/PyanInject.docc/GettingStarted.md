@@ -17,6 +17,19 @@ instance leaves the main actor.
 let service = await container.resolve(MyService.self)
 ```
 
+Factories always run on the main actor, wherever they are registered from. Keep the initializers they call light. When
+one has heavy work to do, or is isolated to another actor, register a `Task` that creates the instance:
+
+```swift
+container.registerSingleton(Task<DatabaseService, Never>.self) { _ in
+    // Add `await` when the initializer is isolated to another actor
+    Task { @concurrent in DatabaseService() }
+}
+
+// `DatabaseService` must be `Sendable`
+let database = await container.resolve(Task<DatabaseService, Never>.self).value
+```
+
 ## Creating a Container
 
 Create a ``Container`` instance:
